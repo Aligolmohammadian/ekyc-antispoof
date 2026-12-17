@@ -1,0 +1,14 @@
+numpy>=1.26,<2.0
+protobuf>=4.25.3,<5.0
+mediapipe>=0.10.14,<0.10.22
+deepface
+tf-keras
+opencv-contrib-python<4.12
+cryptography
+fastapi
+uvicorn[standard]
+python-multipart
+pandas
+matplotlib
+scikit-learn
+gdown

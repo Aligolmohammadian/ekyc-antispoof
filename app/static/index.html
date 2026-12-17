@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>سامانه احراز هویت ویدیویی بانکی ضد دیپ‌فیک</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --card: #131c31;
+    --card-2: #19243d;
+    --border: #283655;
+    --text: #e6edf8;
+    --muted: #93a4c3;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --pass: #10b981;
+    --review: #f59e0b;
+    --reject: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .container { max-width: 1080px; margin: 0 auto; padding: 20px; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+  }
+  header h1 { margin: 0; font-size: 1.35rem; }
+  header small { color: var(--muted); display: block; font-size: 0.85rem; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tab-btn {
+    background: var(--card); color: var(--muted); border: 1px solid var(--border);
+    padding: 10px 18px; border-radius: 10px; cursor: pointer; font-size: 0.95rem;
+  }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px; margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+  label { display: block; font-size: 0.88rem; color: var(--muted); margin: 10px 0 4px; }
+  input[type="text"], input[type="file"] {
+    width: 100%; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+  }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.88rem; color: var(--muted); }
+  .btn {
+    display: inline-block; border: none; border-radius: 9px; padding: 10px 16px;
+    cursor: pointer; font-size: 0.92rem; font-weight: 600; margin-top: 12px;
+    background: var(--primary); color: #fff;
+  }
+  .btn:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-secondary { background: var(--card-2); border: 1px solid var(--border); color: var(--text); }
+  .btn-danger { background: var(--reject); }
+  .btn-success { background: var(--pass); color: #062118; }
+  video, .preview-img {
+    width: 100%; border-radius: 10px; background: #000;
+    border: 1px solid var(--border); aspect-ratio: 4/3; object-fit: cover;
+  }
+  video.mirror { transform: scaleX(-1); }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+  }
+  .badge-pass { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid #10b981; }
+  .badge-review { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+  .badge-reject { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid #ef4444; }
+  .challenge-box {
+    background: var(--card-2); border: 1px dashed var(--primary);
+    border-radius: 10px; padding: 12px; margin-top: 12px;
+  }
+  .challenge-text { font-size: 1.08rem; font-weight: 700; color: #93c5fd; margin: 4px 0; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; direction: ltr; unicode-bidi: embed; font-size: 0.8rem; }
+  .bar-wrap { background: #0a1020; border-radius: 99px; height: 10px; overflow: hidden; margin: 4px 0 10px; }
+  .bar { height: 100%; transition: width 0.25s ease; }
+  .status-msg { margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 0.9rem; display: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  .result-banner {
+    padding: 14px; border-radius: 10px; margin-bottom: 12px; font-weight: 700; font-size: 1.05rem;
+  }
+  .res-pass { background: rgba(16,185,129,0.16); border: 1px solid var(--pass); color: #6ee7b7; }
+  .res-review { background: rgba(245,158,11,0.16); border: 1px solid var(--review); color: #fcd34d; }
+  .res-reject { background: rgba(239,68,68,0.16); border: 1px solid var(--reject); color: #fca5a5; }
+  .hint { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>سامانه احراز هویت ویدیویی بانکی ضد دیپ‌فیک (eKYC)</h1>
+      <small>دفاع عمقی ۳ لایه (MediaPipe + FasNet + Face Embedding) + زنجیره هش ممیزی SHA-256</small>
+    </div>
+    <div id="health-badge" class="badge badge-review">در حال بررسی سرور...</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('enroll')">۱. ثبت‌نام مشتری</button>
+    <button class="tab-btn" onclick="switchTab('verify')">۲. احراز هویت زنده</button>
+    <button class="tab-btn" onclick="switchTab('audit')">۳. ممیزی و زنجیره هش</button>
+  </div>
+
+  <!-- ENROLL TAB -->
+  <section id="tab-enroll" class="panel active">
+    <div class="grid">
+      <div class="card">
+        <h2>اطلاعات مشتری و تصویر مرجع</h2>
+        <label>نام و نام خانوادگی</label>
+        <input id="enroll-name" type="text" placeholder="مثلاً: علی گل‌محمدیان" />
+        <label>کد ملی</label>
+        <input id="enroll-nid" type="text" placeholder="مثلاً: 0012345678" />
+        <label>آپلود عکس کارت ملی / مرجع (اختیاری در صورت استفاده از وب‌کم)</label>
+        <input id="enroll-file" type="file" accept="image/*" />
+        <div class="checkbox-row">
+          <input id="enroll-overwrite" type="checkbox" />
+          <label for="enroll-overwrite" style="margin:0;">در صورت ثبت قبلی، تصویر مرجع به‌روزرسانی شود</label>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" onclick="submitEnroll(false)">ثبت با فایل انتخاب‌شده</button>
+          <button class="btn btn-secondary" onclick="submitEnroll(true)">ثبت از فریم وب‌کم</button>
+        </div>
+        <div id="enroll-msg" class="status-msg"></div>
+      </div>
+
+      <div class="card">
+        <h2>پیش‌نمایش دوربین برای ثبت‌نام سریع</h2>
+        <video id="enroll-video" class="mirror" autoplay playsinline muted></video>
+        <button class="btn btn-secondary" onclick="startCamera('enroll-video')">روشن کردن دوربین</button>
+        <p class="hint">بردار ویژگی چهره با رمزگذاری Fernet در SQLite ذخیره می‌شود و عکس خام نگه داشته نمی‌شود.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>مشتریان ثبت‌شده</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>شناسه</th><th>نام</th><th>هش کد ملی</th><th>مدل</th><th>زمان ثبت (UTC)</th></tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VERIFY TAB -->
+  <section id="tab-verify" class="panel">
+    <div class="grid">
+      <div class="card">
+        <h2>اجرای چالش زنده و ارسال فریم‌ها</h2>
+        <label>کد ملی مشتری</label>
+        <input id="ver-nid" type="text" placeholder="کد ملی ثبت‌شده" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" onclick="startVerifySession()">دریافت چالش زنده (Nonce)</button>
+          <button class="btn btn-secondary" onclick="startCamera('verify-video')">روشن کردن دوربین</button>
+        </div>
+
+        <div id="challenge-box" class="challenge-box" style="display:none;">
+          <div>چالش تصادفی سرور:</div>
+          <div id="challenge-text" class="challenge-text">—</div>
+          <div class="hint">Nonce یک‌بارمصرف: <span id="challenge-nonce" class="mono">—</span></div>
+          <div class="hint">مهلت باقی‌مانده: <span id="challenge-timer">—</span> ثانیه</div>
+        </div>
+
+        <video id="verify-video" class="mirror" autoplay playsinline muted style="margin-top:12px;"></video>
+        <div class="bar-wrap" style="margin-top:10px;"><div id="capture-bar" class="bar" style="width:0%; background:var(--primary);"></div></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btn-capture" class="btn btn-success" disabled onclick="captureAndVerify()">شروع ضبط ۳ ثانیه‌ای و بررسی</button>
+          <button id="btn-replay" class="btn btn-danger" disabled onclick="testReplayAttack()">تست حمله بازپخش (Replay)</button>
+        </div>
+        <p class="hint">برای تست ضد جعل در جلسه ارائه: حین شمارش ضبط، عکس یا ویدیوی خودتان روی صفحه گوشی را جلوی دوربین بگیرید.</p>
+      </div>
+
+      <div class="card">
+        <h2>نتیجه تصمیم‌گیری ۳ لایه</h2>
+        <div id="verify-result">
+          <p class="hint">ابتدا کد ملی را وارد کرده و چالش زنده دریافت کنید.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUDIT TAB -->
+  <section id="tab-audit" class="panel">
+    <div class="card">
+      <h2>بررسی تمامیت زنجیره هش (SHA-256)</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button class="btn btn-success" onclick="checkHashChain()">بررسی صحت زنجیره هش (Verify Hash Chain)</button>
+        <button class="btn btn-secondary" onclick="loadAuditLogs()">بازخوانی لاگ‌ها</button>
+      </div>
+      <div id="chain-result" class="status-msg" style="display:none;"></div>
+      <p class="hint">برای تست زنده دست‌کاری در ترمینال: <span class="mono">python scripts/tamper_demo.py tamper 1</span></p>
+    </div>
+
+    <div class="card">
+      <h2>دفترکل ثبت رخدادهای احراز هویت (audit_logs)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>زمان</th><th>رویداد</th><th>تصمیم</th>
+              <th>PAD</th><th>فاصله کسینوسی</th><th>دلیل</th><th>prev_hash</th><th>curr_hash</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<canvas id="capture-canvas" style="display:none;"></canvas>
+
+<script>
+let activeStream = null;
+let currentSession = null;
+let lastUsedSession = null;
+let timerInterval = null;
+let lastCapturedBlob = null;
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    const names = ['enroll', 'verify', 'audit'];
+    b.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'audit') loadAuditLogs();
+  if (name === 'enroll') loadUsers();
+}
+
+function showMsg(id, text, type) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.style.display = 'block';
+  el.className = 'status-msg ' + (type === 'ok' ? 'res-pass' : (type === 'warn' ? 'res-review' : 'res-reject'));
+}
+
+async function loadHealth() {
+  const b = document.getElementById('health-badge');
+  try {
+    const res = await fetch('/api/health');
+    const data = await res.json();
+    b.textContent = `مدل آماده: ${data.face_model} / ${data.detector_backend}`;
+    b.className = 'badge badge-pass';
+  } catch {
+    b.textContent = 'عدم اتصال به سرور';
+    b.className = 'badge badge-reject';
+  }
+}
+
+async function startCamera(videoId) {
+  try {
+    if (!activeStream) {
+      activeStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+    }
+    const v = document.getElementById(videoId);
+    v.srcObject = activeStream;
+    await v.play();
+  } catch (err) {
+    alert('خطا در باز کردن وب‌کم: ' + err.message + '\nمطمئن شوید صفحه با آدرس http://127.0.0.1:8000 باز شده است.');
+  }
+}
+
+function grabFrameBlob(videoEl, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    if (!videoEl.videoWidth) return reject(new Error('دوربین روشن نیست'));
+    const canvas = document.getElementById('capture-canvas');
+    const w = Math.min(640, videoEl.videoWidth);
+    const h = Math.round(videoEl.videoHeight * (w / videoEl.videoWidth));
+    canvas.width = w;
+    canvas.height = h;
+    // draw raw unmirrored frame so geometry matches uploaded ID photos
+    canvas.getContext('2d').drawImage(videoEl, 0, 0, w, h);
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('خطا در ثبت فریم')), 'image/jpeg', quality);
+  });
+}
+
+async function submitEnroll(useWebcam) {
+  const name = document.getElementById('enroll-name').value.trim();
+  const nid = document.getElementById('enroll-nid').value.trim();
+  const overwrite = document.getElementById('enroll-overwrite').checked;
+  const fd = new FormData();
+  fd.append('full_name', name);
+  fd.append('national_id', nid);
+  fd.append('overwrite', overwrite ? 'true' : 'false');
+
+  try {
+    if (useWebcam) {
+      const v = document.getElementById('enroll-video');
+      const blob = await grabFrameBlob(v, 0.9);
+      fd.append('image', blob, 'enroll.jpg');
+    } else {
+      const f = document.getElementById('enroll-file').files[0];
+      if (!f) return showMsg('enroll-msg', 'ابتدا یک فایل عکس انتخاب کنید.', 'err');
+      fd.append('image', f);
+    }
+
+    showMsg('enroll-msg', 'در حال استخراج بردار چهره و رمزگذاری...', 'warn');
+    const res = await fetch('/api/enroll', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) return showMsg('enroll-msg', data.detail || 'خطا در ثبت‌نام', 'err');
+
+    showMsg('enroll-msg', `${data.message} (بُعد بردار: ${data.embedding_dim} | هش لاگ: ${data.audit_hash})`, 'ok');
+    document.getElementById('ver-nid').value = nid;
+    loadUsers();
+  } catch (err) {
+    showMsg('enroll-msg', err.message, 'err');
+  }
+}
+
+async function loadUsers() {
+  const res = await fetch('/api/users');
+  const data = await res.json();
+  const tb = document.getElementById('users-tbody');
+  tb.innerHTML = data.users.map(u => `
+    <tr>
+      <td>${u.id}</td>
+      <td>${u.full_name}</td>
+      <td class="mono">${u.id_hash_short}</td>
+      <td class="mono">${u.model_name}</td>
+      <td class="mono">${u.created_at}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" class="hint">هنوز مشتری ثبت نشده است.</td></tr>';
+}
+
+async function startVerifySession() {
+  const nid = document.getElementById('ver-nid').value.trim();
+  const box = document.getElementById('challenge-box');
+  try {
+    const res = await fetch('/api/session/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ national_id: nid })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      document.getElementById('verify-result').innerHTML = `<div class="result-banner res-reject">${data.detail || 'خطا'}</div>`;
+      return;
+    }
+    currentSession = data;
+    document.getElementById('challenge-text').textContent = data.challenge_label_fa;
+    document.getElementById('challenge-nonce').textContent = data.nonce;
+    box.style.display = 'block';
+    document.getElementById('btn-capture').disabled = false;
+    document.getElementById('capture-bar').style.width = '0%';
+
+    await startCamera('verify-video');
+
+    let left = data.expires_in_sec;
+    clearInterval(timerInterval);
+    document.getElementById('challenge-timer').textContent = left;
+    timerInterval = setInterval(() => {
+      left -= 1;
+      document.getElementById('challenge-timer').textContent = Math.max(0, left);
+      if (left <= 0) clearInterval(timerInterval);
+    }, 1000);
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function captureAndVerify() {
+  if (!currentSession) return;
+  const v = document.getElementById('verify-video');
+  const btn = document.getElementById('btn-capture');
+  const bar = document.getElementById('capture-bar');
+  const totalFrames = 18;
+  const intervalMs = 165;
+  btn.disabled = true;
+
+  const fd = new FormData();
+  fd.append('session_id', currentSession.session_id);
+  fd.append('nonce', currentSession.nonce);
+
+  try {
+    for (let i = 0; i < totalFrames; i++) {
+      const blob = await grabFrameBlob(v, 0.80);
+      lastCapturedBlob = blob;
+      fd.append('frames', blob, `frame_${i}.jpg`);
+      bar.style.width = `${Math.round(((i + 1) / totalFrames) * 100)}%`;
+      if (i < totalFrames - 1) await new Promise(r => setTimeout(r, intervalMs));
+    }
+
+    document.getElementById('verify-result').innerHTML = '<div class="result-banner res-review">در حال تحلیل ۳ لایه (MediaPipe + FasNet + Verify)...</div>';
+    const res = await fetch('/api/verify', { method: 'POST', body: fd });
+    const data = await res.json();
+    lastUsedSession = currentSession;
+    currentSession = null;
+    clearInterval(timerInterval);
+    document.getElementById('btn-replay').disabled = false;
+
+    if (!res.ok) {
+      const det = data.detail || {};
+      const msg = typeof det === 'string' ? det : (det.reason_fa || JSON.stringify(det));
+      document.getElementById('verify-result').innerHTML = `<div class="result-banner res-reject">${msg}</div>`;
+      return;
+    }
+    renderVerifyResult(data);
+  } catch (err) {
+    document.getElementById('verify-result').innerHTML = `<div class="result-banner res-reject">${err.message}</div>`;
+  }
+}
+
+async function testReplayAttack() {
+  if (!lastUsedSession) return;
+  const fd = new FormData();
+  fd.append('session_id', lastUsedSession.session_id);
+  fd.append('nonce', lastUsedSession.nonce);
+  if (lastCapturedBlob) {
+    fd.append('frames', lastCapturedBlob, 'replay.jpg');
+  }
+  const res = await fetch('/api/verify', { method: 'POST', body: fd });
+  const data = await res.json();
+  const det = data.detail || {};
+  document.getElementById('verify-result').innerHTML = `
+    <div class="result-banner res-reject">
+      تست حمله بازپخش (HTTP ${res.status}): ${det.reason_fa || JSON.stringify(det)}
+    </div>
+    <p class="hint">ثبت‌شده در زنجیره هش ممیزی: <span class="mono">${det.audit_hash || '-'}</span></p>
+  `;
+}
+
+function renderVerifyResult(d) {
+  const cls = d.decision === 'PASS' ? 'res-pass' : (d.decision === 'REVIEW' ? 'res-review' : 'res-reject');
+  const padPct = d.antispoof.pad_score !== null ? Math.round(d.antispoof.pad_score * 100) : 0;
+  const simPct = d.verification.similarity !== null ? Math.round(d.verification.similarity * 100) : 0;
+  const padColor = padPct >= 65 ? 'var(--pass)' : (padPct >= 45 ? 'var(--review)' : 'var(--reject)');
+  const simColor = simPct >= 60 ? 'var(--pass)' : (simPct >= 48 ? 'var(--review)' : 'var(--reject)');
+  const m = d.liveness.metrics || {};
+
+  document.getElementById('verify-result').innerHTML = `
+    <div class="result-banner ${cls}">${d.decision} — ${d.reason_fa}</div>
+
+    <div><strong>لایه ۱: زنده‌سنجی فعال (${d.challenge})</strong>
+      <span class="badge ${d.liveness.liveness_ok ? 'badge-pass' : 'badge-reject'}">
+        ${d.liveness.liveness_ok ? 'تأیید' : 'رد'}
+      </span>
+      <div class="hint">فریم‌های دارای چهره: ${d.liveness.frames_with_face}/${d.liveness.frames_total} |
+        افت پلک: ${m.ear_drop ?? '-'} | بازه چرخش سر: ${m.yaw_range ?? '-'} | ${d.liveness.latency_ms} ms</div>
+    </div>
+
+    <div style="margin-top:12px;"><strong>لایه ۲: ضد جعل غیرفعال (FasNet Real Score): ${padPct}%</strong>
+      <div class="bar-wrap"><div class="bar" style="width:${padPct}%; background:${padColor};"></div></div>
+      <div class="hint">زمان پردازش: ${d.antispoof.latency_ms} ms</div>
+    </div>
+
+    <div><strong>لایه ۳: شباهت چهره با مرجع (1 - Cosine Distance): ${simPct}%</strong>
+      <div class="bar-wrap"><div class="bar" style="width:${simPct}%; background:${simColor};"></div></div>
+      <div class="hint">فاصله کسینوسی: ${d.verification.cosine_dist ?? '-'} | زمان پردازش: ${d.verification.latency_ms} ms</div>
+    </div>
+
+    <div class="hint" style="margin-top:10px;">
+      کل زمان: <strong>${d.total_latency_ms} ms</strong><br/>
+      هش ثبت‌شده در زنجیره ممیزی: <span class="mono">${d.audit_hash}</span>
+    </div>
+  `;
+}
+
+async function loadAuditLogs() {
+  const res = await fetch('/api/audit/logs');
+  const data = await res.json();
+  const tb = document.getElementById('audit-tbody');
+  tb.innerHTML = data.logs.map(r => {
+    const b = r.decision === 'PASS' || r.decision === 'ENROLLED'
+      ? 'badge-pass' : (r.decision === 'REVIEW' ? 'badge-review' : 'badge-reject');
+    return `
+      <tr>
+        <td>${r.id}</td>
+        <td class="mono">${r.timestamp}</td>
+        <td class="mono">${r.event_type}</td>
+        <td><span class="badge ${b}">${r.decision}</span></td>
+        <td class="mono">${r.pad_score ?? '-'}</td>
+        <td class="mono">${r.cosine_dist ?? '-'}</td>
+        <td class="mono">${r.reason}</td>
+        <td class="mono">${r.prev_hash.slice(0, 10)}...</td>
+        <td class="mono">${r.curr_hash.slice(0, 10)}...</td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="9" class="hint">هنوز لاگی ثبت نشده است.</td></tr>';
+}
+
+async function checkHashChain() {
+  const res = await fetch('/api/audit/verify');
+  const d = await res.json();
+  if (d.valid) {
+    showMsg('chain-result', `زنجیره هش کاملاً سالم و بدون دست‌کاری است (${d.checked_rows} رکورد بررسی شد).`, 'ok');
+  } else {
+    showMsg('chain-result', `هشدار دست‌کاری! ردیف #${d.broken_id} — ${d.error}`, 'err');
+  }
+}
+
+loadHealth();
+loadUsers();
+</script>
+</body>
+</html>
